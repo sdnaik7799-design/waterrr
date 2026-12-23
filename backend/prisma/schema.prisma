@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// To upgrade to PostgreSQL later: change provider to "postgresql"
+// and update DATABASE_URL in .env to your postgres:// connection string.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         String        @default("ADMIN")
+  lastLoginAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  motorEvents          MotorEvent[]
+  acknowledgedAlerts   SystemAlert[]         @relation("AlertAcknowledger")
+  notificationSettings NotificationSetting?
+  simulationSessions   SimulationSession[]
+
+  @@map("Users")
+}
+
+model TankReading {
+  id           String   @id @default(cuid())
+  levelPercent Float
+  volumeLiters Float
+  capacityL    Float
+  status       String   // NORMAL | LOW | CRITICAL_LOW | HIGH | FULL
+  fillingState String   // FILLING | DRAINING | IDLE
+  source       String   @default("DEMO") // DEMO | HARDWARE
+  deviceId     String?
+  recordedAt   DateTime @default(now())
+
+  device DeviceStatus? @relation(fields: [deviceId], references: [deviceId], onDelete: SetNull)
+
+  @@index([recordedAt])
+  @@index([source])
+  @@map("TankReadings")
+}
+
+model FlowReading {
+  id           String   @id @default(cuid())
+  flowRateLpm  Float
+  flowDetected Boolean
+  totalLiters  Float    @default(0)
+  source       String   @default("DEMO") // DEMO | HARDWARE
+  deviceId     String?
+  recordedAt   DateTime @default(now())
+
+  device DeviceStatus? @relation(fields: [deviceId], references: [deviceId], onDelete: SetNull)
+
+  @@index([recordedAt])
+  @@index([source])
+  @@map("FlowReadings")
+}
+
+model LeakageEvent {
+  id          String    @id @default(cuid())
+  zone        String    // PIPE | TANK_AREA | SURROUNDING
+  status      String    // NORMAL | LEAKAGE_DETECTED
+  severity    String    @default("INFO") // INFO | WARNING | CRITICAL
+  moisturePct Float?
+  description String
+  resolved    Boolean   @default(false)
+  resolvedAt  DateTime?
+  source      String    @default("DEMO") // DEMO | HARDWARE
+  deviceId    String?
+  recordedAt  DateTime  @default(now())
+
+  device DeviceStatus? @relation(fields: [deviceId], references: [deviceId], onDelete: SetNull)
+
+  @@index([zone, recordedAt])
+  @@index([status, resolved])
+  @@map("LeakageEvents")
+}
+
+model MotorEvent {
+  id            String   @id @default(cuid())
+  action        String   // START | STOP | RESET | AUTO_SHUTDOWN
+  motorState    String   // ON | OFF | FAULT_LOCKED
+  triggeredBy   String   // USER | SAFETY_ENGINE | SIMULATION | HARDWARE
+  reason        String
+  safetyBlocked Boolean  @default(false)
+  userId        String?
+  source        String   @default("DEMO") // DEMO | HARDWARE
+  recordedAt    DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([recordedAt])
+  @@index([action])
+  @@map("MotorEvents")
+}
+
+model SystemAlert {
+  id             String    @id @default(cuid())
+  type           String    // LEAKAGE | NO_FLOW | NOT_FILLING | TANK_LOW | TANK_FULL | MOTOR_AUTO_STOP | SYSTEM_RECOVERY | HARDWARE
+  severity       String    // INFO | WARNING | CRITICAL
+  title          String
+  message        String
+  soundKey       String    @default("INFO") // LEAKAGE | NO_FLOW | TANK_LOW | TANK_FULL | MOTOR_STOP | RECOVERY | INFO
+  zone           String?
+  acknowledged   Boolean   @default(false)
+  acknowledgedAt DateTime?
+  acknowledgedBy String?
+  active         Boolean   @default(true)
+  resolvedAt     DateTime?
+  source         String    @default("DEMO") // DEMO | HARDWARE
+  createdAt      DateTime  @default(now())
+
+  acknowledger User? @relation("AlertAcknowledger", fields: [acknowledgedBy], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([active, acknowledged])
+  @@index([type])
+  @@map("SystemAlerts")
+}
+
+model NotificationSetting {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  soundEnabled        Boolean  @default(true)
+  muted               Boolean  @default(false)
+  volume              Float    @default(0.7)
+  leakageSound        Boolean  @default(true)
+  noFlowSound         Boolean  @default(true)
+  lowTankSound        Boolean  @default(true)
+  fullTankSound       Boolean  @default(true)
+  motorShutdownSound  Boolean  @default(true)
+  recoverySound       Boolean  @default(true)
+  browserNotifications Boolean @default(false)
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("NotificationSettings")
+}
+
+model SystemSetting {
+  id                      String   @id @default("default")
+  tankCapacityLiters      Float    @default(1000)
+  lowLevelThresholdPct    Float    @default(25)
+  highLevelThresholdPct   Float    @default(90)
+  minFlowThresholdLpm     Float    @default(0.8)
+  noFlowTimeoutSec        Int      @default(6)
+  autoSafetyShutdown      Boolean  @default(true)
+  autoStopOnFullTank      Boolean  @default(true)
+  dataSourceMode          String   @default("DEMO") // DEMO | HARDWARE
+  simulationIntervalMs    Int      @default(2500)
+  simulationDefaultMode   String   @default("NORMAL_FLOW")
+  hardwareApiKeyHint      String   @default("Configured via server .env")
+  updatedAt               DateTime @updatedAt
+
+  @@map("SystemSettings")
+}
+
+model SimulationSession {
+  id         String    @id @default(cuid())
+  scenario   String    // NORMAL_FLOW | NO_FLOW | PIPE_LEAKAGE | TANK_LEAKAGE | LOW_TANK | FULL_TANK | MOTOR_FAILURE | SYSTEM_RECOVERY
+  active     Boolean   @default(true)
+  startedBy  String?
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  notes      String?
+
+  user User? @relation(fields: [startedBy], references: [id], onDelete: SetNull)
+
+  @@index([startedAt])
+  @@index([active])
+  @@map("SimulationSessions")
+}
+
+model DeviceStatus {
+  id              String    @id @default(cuid())
+  deviceId        String    @unique
+  deviceName      String
+  deviceType      String    // SIMULATOR | ESP32 | ARDUINO_UNO
+  mode            String    @default("DEMO") // DEMO | HARDWARE
+  connectivity    String    @default("DISCONNECTED") // ONLINE | OFFLINE | SIMULATED | DISCONNECTED
+  firmwareVersion String?
+  ipAddress       String?
+  rssiDbm         Int?
+  lastHeartbeatAt DateTime?
+  metadataJson    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tankReadings  TankReading[]
+  flowReadings  FlowReading[]
+  leakageEvents LeakageEvent[]
+
+  @@map("DeviceStatus")
+}

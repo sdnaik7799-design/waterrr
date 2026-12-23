@@ -1,0 +1,171 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f3f6fb;
+    color: #071326;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+}
+
+@layer components {
+  .iot-card {
+    @apply bg-white border border-slate-200/80 rounded-2xl shadow-card transition-all duration-200;
+  }
+
+  .iot-card-hover {
+    @apply iot-card hover:shadow-card-hover hover:border-slate-300/90;
+  }
+
+  .iot-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold
+      bg-navy-900 text-white hover:bg-navy-800 active:scale-[0.99] transition-all duration-150
+      disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
+  }
+
+  .iot-btn-cyan {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold
+      bg-aqua-600 text-white hover:bg-aqua-700 active:scale-[0.99] transition-all duration-150
+      disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
+  }
+
+  .iot-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold
+      bg-white text-navy-900 border border-slate-200 hover:bg-slate-50 hover:border-slate-300
+      active:scale-[0.99] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .iot-input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy-900
+      placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-aqua-500/30 focus:border-aqua-500
+      transition-all duration-150;
+  }
+
+  .telemetry-num {
+    @apply font-mono tabular-nums tracking-tight;
+  }
+}
+
+/* Smooth SVG water wave animations */
+@keyframes wave-drift-slow {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes wave-drift-fast {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-90px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes pipe-flow {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fade-in-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.animate-wave-slow {
+  animation: wave-drift-slow 7s linear infinite;
+}
+
+.animate-wave-fast {
+  animation: wave-drift-fast 4.5s linear infinite;
+}
+
+.animate-bubble {
+  animation: bubble-rise 3.2s ease-in infinite;
+}
+
+.animate-pipe-flow {
+  animation: pipe-flow 1.1s linear infinite;
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.35s ease-out both;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@keyframes impeller-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-impeller-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: impeller-spin 1.1s linear infinite;
+}
